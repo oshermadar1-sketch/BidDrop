@@ -71,6 +71,24 @@ def test_day_is_taken_in_israel_time():
     assert day_type(datetime(2026, 10, 15, 22, 30, tzinfo=timezone.utc)) == "Weekend"
 
 
+def test_training_data_uses_the_indian_weekend():
+    import pandas as pd
+
+    import ml_model
+
+    df = pd.DataFrame({"Order_Date": ["2022-03-19", "2022-03-20", "2022-03-18", "2022-03-21"]})
+    # Saturday and Sunday are the weekend in India; Friday and Monday are working days there
+    assert list(ml_model.add_day_type(df)["Day_Type"]) == ["Weekend", "Weekend", "Weekday", "Weekday"]
+
+
+def test_app_sends_the_inputs_the_model_was_trained_on():
+    import ml_model
+    from Backend import ml_predictor
+
+    assert ml_predictor.FEATURE_COLUMNS == ml_model.FEATURE_COLUMNS
+    assert set(ml_predictor.model.feature_names_in_) == set(ml_predictor.FEATURE_COLUMNS)
+
+
 def test_courier_start_point_adds_distance():
     near = features_for_request(REQ)
     far = features_for_request(REQ, courier_lat=32.1663, courier_lon=34.8436)  # Herzliya

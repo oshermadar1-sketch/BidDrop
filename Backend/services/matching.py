@@ -75,6 +75,7 @@ def _request_matches_offer(req: Request, off: CourierOffer) -> bool:
     Currently:
     - Treat 'ride' and 'passenger' equivalently on the UI. DB types are literal.
     - Time-window overlap is required if both sides have windows.
+    - The courier's minimum price must not exceed the request's maximum price.
     - Type compatibility:
         If offer.types is an array, require req.type to be included.
         If offer has a single 'type' column in your schema, just compare strings.
