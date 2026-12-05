@@ -17,6 +17,8 @@
 #   We also expose `request_id` (always) and `assignment_id` (for active/delivered)
 #   so the app can open a proper "assignment details" screen.
 
+import logging
+
 from fastapi import APIRouter, Depends, Query, HTTPException
 from typing import Literal, List, Optional
 from sqlalchemy.orm import Session
@@ -28,6 +30,8 @@ from decimal import Decimal
 from .Database.db import get_db
 from .auth_dep import get_current_user
 from .services.route_estimates import stamp_assignment_estimate
+from .services.courier_trust import record_delivery_score
+from .models import Assignment, Request
 
 router = APIRouter(prefix="/courier", tags=["courier"])
 
@@ -366,6 +370,15 @@ def courier_delivered_job(
         WHERE id = :rid
     """)
     db.execute(upd_r, {"rid": job_id})
+
+    # Save the delivery's ML score now, so the trust score never predicts it again.
+    try:
+        asn = db.get(Assignment, a.id)
+        req = db.get(Request, job_id)
+        if asn is not None and req is not None:
+            record_delivery_score(asn, req)
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger("trust").warning("Could not save delivery score for %s: %s", a.id, e)
 
     db.commit()
     return {"ok": True, "job_id": job_id}

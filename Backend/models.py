@@ -304,6 +304,14 @@ class Assignments(Base):
     estimated_arrival_at = Column(DateTime(timezone=True))
     cancel_reason  = Column(Text)
 
+    # Trust: the delivery's ML result, saved once when it is completed
+    # (services/courier_trust.record_delivery_score), so the trust score reads it back
+    # instead of predicting old deliveries again. model_score stays empty when the delivery
+    # could not be timed or was suspiciously fast; model_scored_at says it was computed.
+    predicted_min   = Column(Numeric)
+    model_score     = Column(Numeric)
+    model_scored_at = Column(DateTime(timezone=True))
+
     created_at     = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at     = Column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
 

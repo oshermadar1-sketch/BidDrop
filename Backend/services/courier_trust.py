@@ -27,18 +27,8 @@ def _utc(dt: Optional[datetime]) -> Optional[datetime]:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def delivery_model_score(asn: Assignment, req: Request) -> Optional[float]:
-    """
-    ML score (1..5) of one completed delivery, or None if it cannot be timed: model 2's
-    expected customer rating for how long it took compared with model 1's prediction.
-    Actual time: from pickup (the courier marked "picked up") until completion, the same
-    stretch the prediction covers (pickup to drop-off). If no pickup time was recorded,
-    from when the courier could start (assignment time, or the request's window start if
-    later). Predicted time: the ML model for the same route, day, weather and traffic,
-    with a typical courier, so every courier is judged against the same yardstick.
-    Deliveries that cannot be timed, or that were suspiciously fast (under
-    MIN_REALISTIC_SHARE of the prediction), return None and are not counted.
-    """
+def _timed_delivery(asn: Assignment, req: Request):
+    """(predicted_min, actual_min) of one completed delivery, or None if it cannot be timed."""
     completed = _utc(asn.completed_at)
     start = _utc(getattr(asn, "picked_up_at", None))
     if start is None:
@@ -51,9 +41,49 @@ def delivery_model_score(asn: Assignment, req: Request) -> Optional[float]:
 
     actual_min = (completed - start).total_seconds() / 60
     predicted_min = predict_delivery_time(features_for_request(req, when=start))
+    return predicted_min, actual_min
+
+
+def delivery_model_score(asn: Assignment, req: Request) -> Optional[float]:
+    """
+    ML score (1..5) of one completed delivery, or None if it cannot be timed: model 2's
+    expected customer rating for how long it took compared with model 1's prediction.
+    Actual time: from pickup (the courier marked "picked up") until completion, the same
+    stretch the prediction covers (pickup to drop-off). If no pickup time was recorded,
+    from when the courier could start (assignment time, or the request's window start if
+    later). Predicted time: the ML model for the same route, day, weather and traffic,
+    with a typical courier, so every courier is judged against the same yardstick.
+    Deliveries that cannot be timed, or that were suspiciously fast (under
+    MIN_REALISTIC_SHARE of the prediction), return None and are not counted.
+    """
+    timed = _timed_delivery(asn, req)
+    if timed is None:
+        return None
+    predicted_min, actual_min = timed
     if actual_min < predicted_min * MIN_REALISTIC_SHARE:
         return None
     return predict_delivery_rating(predicted_min, actual_min)
+
+
+def record_delivery_score(asn: Assignment, req: Request) -> None:
+    """
+    Save the delivery's ML result on the assignment once, when it is completed: the
+    predicted minutes and the score (or no score, if it cannot be timed or was too fast).
+    The weather used is the weather at pickup, a moment before, so no old weather is needed.
+    """
+    timed = _timed_delivery(asn, req)
+    asn.predicted_min = round(float(timed[0]), 2) if timed else None
+    asn.model_score = None
+    if timed and timed[1] >= timed[0] * MIN_REALISTIC_SHARE:
+        asn.model_score = round(float(predict_delivery_rating(*timed)), 4)
+    asn.model_scored_at = datetime.now(timezone.utc)
+
+
+def saved_or_computed_score(asn: Assignment, req: Request) -> Optional[float]:
+    """The score saved at completion; deliveries from before it was saved are computed."""
+    if getattr(asn, "model_scored_at", None) is not None:
+        return float(asn.model_score) if asn.model_score is not None else None
+    return delivery_model_score(asn, req)
 
 
 def get_courier_trust(db: Session, user_id) -> dict:
@@ -72,7 +102,7 @@ def get_courier_trust(db: Session, user_id) -> dict:
         )
         .all()
     )
-    scores = [p for p in (delivery_model_score(a, r) for a, r in rows) if p is not None]
+    scores = [p for p in (saved_or_computed_score(a, r) for a, r in rows) if p is not None]
 
     return calculate_trust_score(
         avg_rating=float(avg) if avg is not None else None,

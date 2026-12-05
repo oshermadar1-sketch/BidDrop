@@ -24,7 +24,7 @@ from Backend.Database.db import SessionLocal  # noqa: E402
 from Backend.models import (  # noqa: E402
     Assignment, Bid, CourierOffer, Escrow, Proof, Rating, Request, User,
 )
-from Backend.services.courier_trust import get_courier_trust  # noqa: E402
+from Backend.services.courier_trust import get_courier_trust, record_delivery_score  # noqa: E402
 
 API = os.getenv("DEMO_API_URL", "http://localhost:8000")
 TAG = "[דמו]"
@@ -88,6 +88,7 @@ def add():
                 )
                 db.add(asn)
                 db.flush()
+                record_delivery_score(asn, req)  # as the server does when a delivery is completed
                 db.add(Rating(rater_user_id=sender.id, ratee_user_id=d.id,
                               assignment_id=asn.id, score=score, comment=f"{TAG}"))
             if count:

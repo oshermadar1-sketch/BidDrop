@@ -288,6 +288,35 @@ def test_completing_an_assignment_completes_the_request(Session):
         with Session() as db:
             assert str(db.query(Request).filter(Request.id == req_id).one().status) == req_status
 
+    # Completing saved the delivery's ML result on the assignment
+    with Session() as db:
+        done = db.query(Assignment).filter(Assignment.id == asn_id).one()
+        assert done.model_scored_at is not None
+        assert done.predicted_min is not None
+
+
+def test_trust_reads_the_saved_delivery_score(Session):
+    """A delivery's score is saved once and read back; old deliveries are not predicted again."""
+    from Backend.services.courier_trust import record_delivery_score
+
+    with Session() as db:
+        sender = _user(db, "sender")
+        a = _user(db, "driver")
+        b = _user(db, "driver")
+        _history(db, sender, a, score=5, minutes=20, count=1, pickup_after=2)
+        _history(db, sender, b, score=5, minutes=20, count=1, pickup_after=2)
+        for d in (a, b):
+            asn = db.query(Assignment).filter(Assignment.driver_user_id == d.id).one()
+            record_delivery_score(asn, db.get(Request, asn.request_id))
+        # Same delivery, but a's saved score is changed: the trust score must use the saved value
+        saved = db.query(Assignment).filter(Assignment.driver_user_id == a.id).one()
+        saved.model_score = 1.0
+        db.commit()
+        t_a = get_courier_trust(db, a.id)
+        t_b = get_courier_trust(db, b.id)
+    assert t_a["num_timed_deliveries"] == 1
+    assert t_a["model_part"] < t_b["model_part"]
+
 
 
 def test_only_the_parties_of_a_delivery_can_act_on_it(Session):

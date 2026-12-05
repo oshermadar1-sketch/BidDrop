@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from .Database.db import get_db
 from .auth_dep import get_current_user
 from .models import Assignment, User, Request, Escrow, Rating, CourierOffer
-from .services.courier_trust import get_courier_trust, predicted_minutes_for_offer
+from .services.courier_trust import get_courier_trust, predicted_minutes_for_offer, record_delivery_score
 from .services.route_estimates import leg_for_coords
 # Optional live locations model
 try:
@@ -359,6 +359,16 @@ def _require_participant(assignment: Assignment, me, *, customer: bool = True, d
 
 # ----------------------------- Endpoints -----------------------------
 
+def _save_delivery_score(db: Session, assignment) -> None:
+    """Save the delivery's ML score when it is completed; a failure never blocks completion."""
+    try:
+        req = db.get(Request, assignment.request_id)
+        if req is not None:
+            record_delivery_score(assignment, req)
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger("trust").warning("Could not save delivery score for %s: %s", assignment.id, e)
+
+
 @router.get("/by-request/{request_id}", response_model=AssignmentDetailOut)
 def get_assignment_by_request(
     request_id: str,
@@ -464,6 +474,7 @@ def update_assignment_status(
         assignment.in_transit_at = now
     elif new_status == "completed" and getattr(assignment, "completed_at", None) is None:
         assignment.completed_at = now
+        _save_delivery_score(db, assignment)
     elif new_status == "failed" and getattr(assignment, "failed_at", None) is None:
         assignment.failed_at = now
     elif new_status == "cancelled" and getattr(assignment, "cancelled_at", None) is None:
