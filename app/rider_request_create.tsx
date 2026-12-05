@@ -74,8 +74,8 @@ export default function RiderRequestCreate() {
 
   const seatsNum = Math.max(1, Number.isFinite(+seats) ? +seats : 0);
   const מוכן =
-    !!fromAddress.trim() &&
-    !!toAddress.trim() &&
+    !!fromPick &&
+    !!toPick &&
     !!startDT &&
     !!endDT &&
     seatsNum >= 1 &&
@@ -159,7 +159,7 @@ export default function RiderRequestCreate() {
   } as const;
 
   // מצב צעדים
-  const שלב1 = !!(fromAddress.trim() && toAddress.trim());
+  const שלב1 = !!fromPick && !!toPick;
   const שלב2 = !!(startDT && endDT);
   const שלב3 = Number(maxPrice) > 0 && seatsNum >= 1;
 
@@ -225,6 +225,7 @@ export default function RiderRequestCreate() {
                   setFromPick(null);
                 }}
                 onPick={setFromPick}
+                picked={!!fromPick}
               />
             </View>
             <View style={S.field}>
@@ -238,6 +239,7 @@ export default function RiderRequestCreate() {
                   setToPick(null);
                 }}
                 onPick={setToPick}
+                picked={!!toPick}
               />
             </View>
           </View>

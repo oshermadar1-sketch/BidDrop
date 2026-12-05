@@ -81,8 +81,8 @@ export default function SenderRequestCreate() {
   const [submitting, setSubmitting] = useState(false);
 
   const מוכן =
-    fromAddress.trim().length > 0 &&
-    toAddress.trim().length > 0 &&
+    !!fromPick &&
+    !!toPick &&
     !!startDT &&
     !!endDT &&
     Number(maxPrice) > 0 &&
@@ -177,7 +177,7 @@ if (!requestId) {
   } as const;
 
   // מצב צעדים
-  const שלב1 = !!(fromAddress.trim() && toAddress.trim());
+  const שלב1 = !!fromPick && !!toPick;
   const שלב2 = !!(startDT && endDT);
   const שלב3 = Number(maxPrice) > 0;
 
@@ -244,6 +244,7 @@ if (!requestId) {
                   setFromPick(null);
                 }}
                 onPick={setFromPick}
+                picked={!!fromPick}
               />
             </View>
             <View style={S.field}>
@@ -257,6 +258,7 @@ if (!requestId) {
                   setToPick(null);
                 }}
                 onPick={setToPick}
+                picked={!!toPick}
               />
             </View>
           </View>

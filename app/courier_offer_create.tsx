@@ -62,8 +62,8 @@ export default function CourierOfferCreate() {
   const [tempDT, setTempDT] = useState<Date>(new Date());
 
   const מוכן =
-    !!fromAddress.trim() &&
-    (!!anyDestination || !!toAddress.trim()) &&
+    !!fromPick &&
+    (anyDestination || !!toPick) &&
     !!startDT &&
     !!endDT &&
     Number(minPrice) > 0 &&
@@ -150,7 +150,7 @@ export default function CourierOfferCreate() {
   } as const;
 
   // צעדים
-  const שלב1 = !!fromAddress && (anyDestination || !!toAddress);
+  const שלב1 = !!fromPick && (anyDestination || !!toPick);
   const שלב2 = !!(startDT && endDT);
   const שלב3 = Number(minPrice) > 0 && types.length > 0;
 
@@ -216,6 +216,7 @@ export default function CourierOfferCreate() {
                   setFromPick(null);
                 }}
                 onPick={setFromPick}
+                picked={!!fromPick}
               />
             </View>
 
@@ -256,6 +257,7 @@ export default function CourierOfferCreate() {
                     setToPick(null);
                   }}
                   onPick={setToPick}
+                  picked={!!toPick}
                 />
               </View>
             )}

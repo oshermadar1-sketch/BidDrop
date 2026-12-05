@@ -1,7 +1,7 @@
 // components/AddressAutocomplete.tsx
 // Address input with suggestions while typing (Photon by Komoot, OpenStreetMap data, free, no key).
 // Picking a suggestion gives exact coordinates, so the server does not need to geocode.
-// Free text still works: without a picked suggestion the server geocodes the text as before.
+// The forms accept only a picked suggestion, so every saved address has real coordinates.
 import React, { useEffect, useRef, useState } from "react";
 import {
   View,
@@ -51,6 +51,7 @@ export function AddressAutocomplete({
   onPick,
   placeholder,
   inputStyle,
+  picked,
 }: {
   value: string;
   /** Called on every keystroke; the previous pick is no longer valid. */
@@ -58,6 +59,8 @@ export function AddressAutocomplete({
   onPick: (picked: PickedAddress) => void;
   placeholder?: string;
   inputStyle?: StyleProp<TextStyle>;
+  /** Whether the current text came from a picked suggestion. */
+  picked?: boolean;
 }) {
   const [results, setResults] = useState<PickedAddress[]>([]);
   const [loading, setLoading] = useState(false);
@@ -68,12 +71,15 @@ export function AddressAutocomplete({
     const q = value.trim();
     if (!open || q.length < MIN_CHARS || q === lastPicked.current) {
       setResults([]);
+      setLoading(false);
       return;
     }
+    // Counts as loading from the keystroke, so the "pick a suggestion" hint
+    // does not flash while the user is still typing.
+    setLoading(true);
     const ctrl = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        setLoading(true);
         const url = `${PHOTON_URL}?q=${encodeURIComponent(
           q
         )}&limit=6&bbox=${ISRAEL_BBOX}`;
@@ -95,7 +101,7 @@ export function AddressAutocomplete({
         }
         setResults(items);
       } catch {
-        if (!ctrl.signal.aborted) setResults([]); // offline: free text still works
+        if (!ctrl.signal.aborted) setResults([]);
       } finally {
         if (!ctrl.signal.aborted) setLoading(false);
       }
@@ -146,6 +152,10 @@ export function AddressAutocomplete({
           ))}
         </View>
       )}
+
+      {!picked && value.trim().length > 0 && results.length === 0 && !loading && (
+        <Text style={S.hint}>יש לבחור כתובת מתוך ההצעות שמופיעות בזמן ההקלדה</Text>
+      )}
     </View>
   );
 }
@@ -167,4 +177,5 @@ const S = StyleSheet.create({
     borderBottomColor: "#f3f4f6",
   },
   itemText: { textAlign: "right", color: "#111827", fontSize: 14 },
+  hint: { marginTop: 4, textAlign: "right", color: "#dc2626", fontSize: 12 },
 });
