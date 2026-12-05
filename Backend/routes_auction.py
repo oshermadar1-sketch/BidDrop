@@ -124,8 +124,9 @@ def _windows_overlap(req_start_min, req_end_min, off_start_min, off_end_min) -> 
 
 # Courier trust in the auction: each assignment's penalty includes
 # AUCTION_TRUST_WEIGHT * (5 - trust score), so a less trusted courier costs more.
-# 1 trust star ~ 5 km of driving or 5 NIS of price (w_dist = w_price = 1).
-AUCTION_TRUST_WEIGHT = 5.0
+# 1 trust star ~ 10 NIS of price, or ~7.7 km of driving (each km costs 1 + 0.2 * 1.5 minutes at 40 km/h).
+# Chosen with scripts/simulate_matching_weights.py: never worse than 5 and better when couriers differ.
+AUCTION_TRUST_WEIGHT = 10.0
 # Cost of leaving a request unassigned. Must exceed any real assignment penalty,
 # otherwise skipping (cost 0) is always the cheapest plan and nobody is ever assigned.
 UNASSIGNED_PENALTY = 10_000.0

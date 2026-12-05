@@ -17,8 +17,10 @@ from ..trust_score import calculate_trust_score
 MIN_REALISTIC_SHARE = 1 / 3
 
 # Ranking of couriers for a request: mostly how trustworthy, partly how fast (see match_score).
-MATCH_TRUST_WEIGHT = 0.7
-MATCH_SPEED_WEIGHT = 0.3
+# 80/20 was chosen with scripts/simulate_matching_weights.py: it was never worse than 70/30 and better
+# whenever couriers really differ in punctuality; 100% trust ignores distance and is much worse.
+MATCH_TRUST_WEIGHT = 0.8
+MATCH_SPEED_WEIGHT = 0.2
 
 
 def _utc(dt: Optional[datetime]) -> Optional[datetime]:

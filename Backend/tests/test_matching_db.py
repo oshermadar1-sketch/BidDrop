@@ -54,12 +54,12 @@ def _request(db, owner, status="open", **kw):
     return r
 
 
-def _history(db, sender, driver, score, minutes, count, pickup_after=None):
+def _history(db, sender, driver, score, minutes, count, pickup_after=None, assigned=None):
     """`count` completed deliveries of `driver`, each taking `minutes` and rated `score`.
     With `pickup_after`, the courier marks "picked up" that many minutes after assignment."""
+    assigned = assigned or NOW - timedelta(days=1)
     for _ in range(count):
         req = _request(db, sender, status="completed")
-        assigned = NOW - timedelta(days=1)
         asn = Assignment(
             request_id=req.id, driver_user_id=driver.id, agreed_price_cents=1000,
             status="completed", assigned_at=assigned,
@@ -177,8 +177,11 @@ def test_time_is_measured_from_pickup(Session):
         sender = _user(db, "sender")
         near = _user(db, "driver")
         far = _user(db, "driver")
-        _history(db, sender, near, score=5, minutes=22, count=3, pickup_after=2)
-        _history(db, sender, far, score=5, minutes=60, count=3, pickup_after=40)
+        # 05:00 UTC = 07:00 in Israel (08:00 in summer): both pickups (+2 and +40 minutes) are in the same
+        # traffic band (Low), so the prediction is the same and only the way the time is measured is tested
+        base = (NOW - timedelta(days=1)).replace(hour=5, minute=0, second=0, microsecond=0)
+        _history(db, sender, near, score=5, minutes=22, count=3, pickup_after=2, assigned=base)
+        _history(db, sender, far, score=5, minutes=60, count=3, pickup_after=40, assigned=base)
         db.commit()
         t_near = get_courier_trust(db, near.id)
         t_far = get_courier_trust(db, far.id)
