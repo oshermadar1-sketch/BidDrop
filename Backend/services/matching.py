@@ -88,6 +88,12 @@ def _request_matches_offer(req: Request, off: CourierOffer) -> bool:
         if getattr(off, "type", None) and str(req.type) != str(off.type):
             return False
 
+    # Price: the courier's minimum must fit the customer's budget
+    max_price = getattr(req, "max_price", None)
+    min_price = getattr(off, "min_price", None)
+    if max_price is not None and min_price is not None and float(min_price) > float(max_price):
+        return False
+
     # Time overlap
     if not _time_overlaps(
         getattr(req, "window_start", None),
