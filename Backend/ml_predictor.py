@@ -6,7 +6,7 @@ import joblib
 import pandas as pd
 
 from .services import routing
-from .services.conditions import estimate_traffic, get_weather
+from .services.conditions import LOCAL_TZ, estimate_traffic, get_weather
 from .trust_score import rating_features
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "delivery_time_model.pkl")
@@ -29,8 +29,13 @@ FEATURE_COLUMNS = [
     "Festival",
     "City",
     "Road_Distance_km",  # road distance (OpenStreetMap routing), as in training
-    "Order_DayOfWeek",
+    "Day_Type",  # Weekday / Weekend
 ]
+
+# Weekend days in Israel (datetime.weekday(): Friday = 4, Saturday = 5). The training data
+# is from India, where the weekend is Saturday and Sunday (ml_model.py); the model gets the
+# day's meaning, weekday or weekend, rather than its name.
+ISRAEL_WEEKEND = {4, 5}
 
 # Values the model was trained on (Zomato_Final_Preprocessed.csv).
 # A value outside these lists is silently ignored by the model, so inputs are checked against them.
@@ -41,7 +46,7 @@ ALLOWED_VALUES = {
     "Type_of_vehicle": {"motorcycle", "scooter", "electric_scooter"},
     "Festival": {"No", "Yes"},
     "City": {"Metropolitian", "Urban", "Semi-Urban"},  # "Metropolitian" is the dataset's spelling
-    "Order_DayOfWeek": {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"},
+    "Day_Type": {"Weekday", "Weekend"},
 }
 
 # Used when the app has no real value for a feature (a courier who did not fill in age and
@@ -60,7 +65,7 @@ DEFAULT_FEATURES = {
     "Festival": "No",
     "City": "Metropolitian",
     "Road_Distance_km": 13.3,
-    "Order_DayOfWeek": "Wednesday",
+    "Day_Type": "Weekday",
 }
 
 # Median road/air ratio of the training routes (preprocess.py). Used when the routing
@@ -84,6 +89,12 @@ def road_km(lat1, lon1, lat2, lon2):
     """
     leg = routing.leg(lat1, lon1, lat2, lon2)
     return leg.distance_km if leg.source == "osrm" else leg.distance_km * ROAD_OVER_AIR
+
+
+def day_type(when: datetime) -> str:
+    """Weekday or Weekend for the date of `when` in Israel time (naive times are UTC)."""
+    local = (when if when.tzinfo else when.replace(tzinfo=timezone.utc)).astimezone(LOCAL_TZ)
+    return "Weekend" if local.weekday() in ISRAEL_WEEKEND else "Weekday"
 
 
 def build_features(**known):
@@ -128,7 +139,7 @@ def features_for_request(req, courier_rating=None, courier_lat=None, courier_lon
     """
     Build model inputs from a Request row:
     - distance from its coordinates (plus courier start point -> pickup, if known)
-    - day of week, weather (Open-Meteo, real) and traffic (estimated) at `when`
+    - weekday/weekend (Israel), weather (Open-Meteo, real) and traffic (estimated) at `when`
       (default: the request's window start, else now)
     - age, vehicle type and condition from the courier's profile, if given
     Everything else the app does not collect falls back to DEFAULT_FEATURES.
@@ -150,7 +161,7 @@ def features_for_request(req, courier_rating=None, courier_lat=None, courier_lon
 
     return build_features(
         Road_Distance_km=distance,
-        Order_DayOfWeek=when.strftime("%A"),
+        Day_Type=day_type(when),
         Weather_conditions=get_weather(*pickup, when),
         Road_traffic_density=estimate_traffic(when),
         Delivery_person_Ratings=rating,

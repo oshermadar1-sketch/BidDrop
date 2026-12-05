@@ -7,6 +7,7 @@ from Backend.services import routing
 from Backend.ml_predictor import (
     DEFAULT_FEATURES,
     build_features,
+    day_type,
     features_for_request,
     haversine_km,
     predict_delivery_time,
@@ -51,9 +52,23 @@ def test_none_keeps_default():
 def test_features_from_request():
     f = features_for_request(REQ, courier_rating=4.9)
     assert f["Road_Distance_km"] == pytest.approx(1.35 * 1.41, abs=0.15)  # air distance x road/air ratio
-    assert f["Order_DayOfWeek"] == "Tuesday"
+    assert f["Day_Type"] == "Weekday"  # a Tuesday
     assert f["Road_traffic_density"] == "High"  # 13:00 Israel time
     assert f["Delivery_person_Ratings"] == 4.9
+
+
+def test_israeli_weekend_is_friday_and_saturday():
+    assert day_type(datetime(2026, 10, 16, 8, 0, tzinfo=timezone.utc)) == "Weekend"   # Friday
+    assert day_type(datetime(2026, 10, 17, 8, 0, tzinfo=timezone.utc)) == "Weekend"   # Saturday
+    assert day_type(datetime(2026, 10, 18, 8, 0, tzinfo=timezone.utc)) == "Weekday"   # Sunday
+    assert day_type(datetime(2026, 10, 15, 8, 0, tzinfo=timezone.utc)) == "Weekday"   # Thursday
+
+
+def test_day_is_taken_in_israel_time():
+    # Saturday 22:30 UTC is already Sunday 01:30 in Israel: a working day
+    assert day_type(datetime(2026, 10, 17, 22, 30, tzinfo=timezone.utc)) == "Weekday"
+    # Thursday 22:30 UTC is Friday 01:30 in Israel: the weekend has started
+    assert day_type(datetime(2026, 10, 15, 22, 30, tzinfo=timezone.utc)) == "Weekend"
 
 
 def test_courier_start_point_adds_distance():

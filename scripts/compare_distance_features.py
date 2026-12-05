@@ -37,10 +37,7 @@ VARIANTS = {
 
 
 def load():
-    df = pd.read_csv(mm.DATA_PATH).dropna(subset=[mm.TARGET]).copy()
-    df["Order_Date"] = pd.to_datetime(df["Order_Date"], errors="coerce")
-    df["Order_DayOfWeek"] = df["Order_Date"].dt.day_name()
-    return df
+    return mm.add_day_type(pd.read_csv(mm.DATA_PATH).dropna(subset=[mm.TARGET]).copy())
 
 
 def evaluate(df, cols):

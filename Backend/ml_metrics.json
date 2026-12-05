@@ -1,5 +1,5 @@
 {
-  "trained_at": "2026-11-21T12:40:53+00:00",
+  "trained_at": "2026-12-05T14:28:47+00:00",
   "data": "Zomato_Final_Preprocessed.csv",
   "rows_total": 33527,
   "rows_train": 26821,
@@ -19,17 +19,17 @@
     "Festival",
     "City",
     "Road_Distance_km",
-    "Order_DayOfWeek"
+    "Day_Type"
   ],
   "test_metrics": {
-    "MAE_min": 4.52,
-    "RMSE_min": 5.59,
-    "R2": 0.6539
+    "MAE_min": 4.51,
+    "RMSE_min": 5.58,
+    "R2": 0.6544
   },
   "test_metrics_app_inputs": {
-    "MAE_min": 5.67,
+    "MAE_min": 5.66,
     "RMSE_min": 7.11,
-    "R2": 0.4392
+    "R2": 0.4398
   },
   "test_metrics_app_inputs_with_courier_profile": {
     "MAE_min": 4.65,
@@ -51,11 +51,11 @@
     "label": "Delivery_person_Ratings (courier rating, 1..5)",
     "test_metrics": {
       "MAE_stars": 0.218,
-      "R2": 0.1486
+      "R2": 0.1472
     },
     "linear_regression": {
       "MAE_stars": 0.222,
-      "R2": 0.1192
+      "R2": 0.1185
     },
     "baseline_predict_mean": {
       "MAE_stars": 0.231,

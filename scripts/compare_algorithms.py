@@ -116,7 +116,10 @@ def is_monotonic(model):
 def main():
     X, y = ml_model.load_data()
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-    X_test_app = X_test.assign(**ml_model.NOT_COLLECTED_IN_APP, **ml_model.COURIER_PROFILE_DEFAULTS)
+    # What the app has: with the courier profile (age, vehicle) and, for a courier who has not
+    # filled it in, without it. The inputs the app never collects get its fixed values in both.
+    X_test_profile = X_test.assign(**ml_model.NOT_COLLECTED_IN_APP)
+    X_test_app = X_test_profile.assign(**ml_model.COURIER_PROFILE_DEFAULTS)
     rows = []
 
     # ---- Model 1: delivery time (minutes)
@@ -126,7 +129,9 @@ def main():
         secs = time.time() - t0
         rows.append({"model": "1: delivery time (min)", "algorithm": name, "inputs": "all features",
                      **scores(y_test, model.predict(X_test)), "train_sec": secs})
-        rows.append({"model": "1: delivery time (min)", "algorithm": name, "inputs": "app inputs",
+        rows.append({"model": "1: delivery time (min)", "algorithm": name, "inputs": "app inputs with courier profile",
+                     **scores(y_test, model.predict(X_test_profile)), "train_sec": secs})
+        rows.append({"model": "1: delivery time (min)", "algorithm": name, "inputs": "app inputs without courier profile",
                      **scores(y_test, model.predict(X_test_app)), "train_sec": secs})
         print(f"model 1  {name:28s} done ({secs:.1f}s)")
     rows.append({"model": "1: delivery time (min)", "algorithm": "Baseline (predict mean)", "inputs": "-",

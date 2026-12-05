@@ -52,9 +52,14 @@ FEATURE_COLUMNS = [
     "Festival",
     "City",
     "Road_Distance_km",  # road distance from OpenStreetMap routing (preprocess.py)
-    "Order_DayOfWeek",
+    "Day_Type",  # Weekday / Weekend
 ]
 TARGET = "Net_Delivery_Time_min"
+
+# The data comes from India, where the weekend is Saturday and Sunday. The app maps Israeli
+# days the same way by meaning (Friday and Saturday are the weekend there, Backend/ml_predictor.py),
+# so a weekend in Israel gets what the model learned about a weekend in India.
+TRAINING_WEEKEND = {"Saturday", "Sunday"}
 
 # Features the app never collects: in the app they get these defaults
 # (same values as DEFAULT_FEATURES in Backend/ml_predictor.py). Used for the realistic evaluation.
@@ -72,11 +77,16 @@ COURIER_PROFILE_DEFAULTS = {
 }
 
 
+def add_day_type(df):
+    """Day_Type (Weekday / Weekend) from Order_Date, with the Indian weekend."""
+    days = pd.to_datetime(df["Order_Date"], errors="coerce").dt.day_name()
+    df["Day_Type"] = np.where(days.isin(TRAINING_WEEKEND), "Weekend", "Weekday")
+    return df
+
+
 def load_data():
     df = pd.read_csv(DATA_PATH)
-    df = df.dropna(subset=[TARGET]).copy()
-    df["Order_Date"] = pd.to_datetime(df["Order_Date"], errors="coerce")
-    df["Order_DayOfWeek"] = df["Order_Date"].dt.day_name()
+    df = add_day_type(df.dropna(subset=[TARGET]).copy())
     return df[FEATURE_COLUMNS], df[TARGET]
 
 
