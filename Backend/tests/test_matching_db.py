@@ -178,7 +178,7 @@ def test_time_is_measured_from_pickup(Session):
         near = _user(db, "driver")
         far = _user(db, "driver")
         # 05:00 UTC = 07:00 in Israel (08:00 in summer): both pickups (+2 and +40 minutes) are in the same
-        # traffic band (Low), so the prediction is the same and only the way the time is measured is tested
+        # traffic band (the morning peak), so the prediction is the same and only the way the time is measured is tested
         base = (NOW - timedelta(days=1)).replace(hour=5, minute=0, second=0, microsecond=0)
         _history(db, sender, near, score=5, minutes=22, count=3, pickup_after=2, assigned=base)
         _history(db, sender, far, score=5, minutes=60, count=3, pickup_after=40, assigned=base)

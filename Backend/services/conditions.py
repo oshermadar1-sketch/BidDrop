@@ -114,17 +114,20 @@ def get_weather(lat, lon, when: datetime) -> Optional[str]:
 
 def estimate_traffic(when: datetime) -> str:
     """
-    Traffic category from the local hour, using the same hour -> category pattern as the
-    training data. In the Zomato data, Road_traffic_density is fully determined by the order
-    hour (08-10 Low, 11-14 High, 15-18 Medium, 19-21 Jam, 22-23 Low), so this is the input the
-    model actually learned. Hours missing from the data (00-07) count as Low (night).
+    Traffic category from the local hour in Israel, following Israeli rush hours:
+    07-09 and 16-18 Jam (the morning and afternoon peaks), 10-15 High (roads stay busy between
+    the peaks), 06 and 19-20 Medium, 21-05 Low.
+    Source: Ayalon Highways (Netivei Ayalon) traffic data as reported in the press - peaks at
+    07:00-09:00 and 16:00-18:00, and high occupancy from 06:00 to 20:00.
+    The categories keep the meaning the model learned (Low < Medium < High < Jam); only the hours
+    that map to them follow Israel instead of the training data.
     """
     local = (when if when.tzinfo else when.replace(tzinfo=timezone.utc)).astimezone(LOCAL_TZ)
     hour = local.hour
-    if 11 <= hour <= 14:
-        return "High"
-    if 15 <= hour <= 18:
-        return "Medium"
-    if 19 <= hour <= 21:
+    if 7 <= hour <= 9 or 16 <= hour <= 18:
         return "Jam"
+    if 10 <= hour <= 15:
+        return "High"
+    if hour == 6 or 19 <= hour <= 20:
+        return "Medium"
     return "Low"

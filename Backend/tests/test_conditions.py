@@ -23,10 +23,10 @@ def test_weather_category(code, wind, expected):
 
 # Times in UTC; Israel is UTC+3 in October (summer time until late October).
 @pytest.mark.parametrize("utc,expected", [
-    (datetime(2026, 10, 13, 6, 0, tzinfo=timezone.utc), "Low"),      # 09:00 local
-    (datetime(2026, 10, 13, 10, 0, tzinfo=timezone.utc), "High"),    # 13:00 local
-    (datetime(2026, 10, 13, 14, 30, tzinfo=timezone.utc), "Medium"), # 17:30 local
-    (datetime(2026, 10, 13, 17, 0, tzinfo=timezone.utc), "Jam"),     # 20:00 local
+    (datetime(2026, 10, 13, 5, 0, tzinfo=timezone.utc), "Jam"),      # 08:00 local, morning peak
+    (datetime(2026, 10, 13, 10, 0, tzinfo=timezone.utc), "High"),    # 13:00 local, between peaks
+    (datetime(2026, 10, 13, 14, 30, tzinfo=timezone.utc), "Jam"),    # 17:30 local, afternoon peak
+    (datetime(2026, 10, 13, 16, 30, tzinfo=timezone.utc), "Medium"), # 19:30 local
     (datetime(2026, 10, 13, 21, 0, tzinfo=timezone.utc), "Low"),     # 00:00 local, night
 ])
 def test_estimate_traffic(utc, expected):
